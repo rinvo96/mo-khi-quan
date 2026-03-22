@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In Hồ Sơ Y Khoa</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.21.1/docxtemplater.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.0.6/pizzip.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.js"></script>
+    <style>
+        :root { --med-blue: #1a237e; --light-blue: #e8eaf6; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 40px 20px; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 450px; border-top: 8px solid var(--med-blue); }
+        h2 { color: var(--med-blue); text-align: center; margin-bottom: 25px; font-size: 22px; }
+        .field { margin-bottom: 18px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #444; font-size: 14px; }
+        input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 15px; transition: 0.3s; }
+        input:focus { border-color: var(--med-blue); outline: none; box-shadow: 0 0 5px rgba(26,35,126,0.2); }
+        .upload-area { background: var(--light-blue); padding: 15px; border-radius: 10px; border: 2px dashed var(--med-blue); margin-bottom: 25px; text-align: center; }
+        button { width: 100%; padding: 15px; background-color: var(--med-blue); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        button:hover { background-color: #283593; transform: translateY(-2px); }
+        .footer-note { font-size: 12px; color: #888; text-align: center; margin-top: 20px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Hệ Thống In Hồ Sơ Nhanh</h2>
+    
+    <div class="upload-area">
+        <label style="color: var(--med-blue); margin-bottom: 10px;">Tải File Word Mẫu (.docx)</label>
+        <input type="file" id="upload" accept=".docx">
+    </div>
+
+    <div class="field">
+        <label>Họ và Tên Bệnh Nhân:</label>
+        <input type="text" id="ho_ten" placeholder="Ví dụ: Nguyễn Văn A">
+    </div>
+
+    <div class="field">
+        <label>Năm Sinh:</label>
+        <input type="text" id="nam_sinh" placeholder="Ví dụ: 1985">
+    </div>
+
+    <div class="field">
+        <label>Chẩn Đoán:</label>
+        <input type="text" id="chan_doan" placeholder="Ví dụ: Đột quỵ não bán cầu trái">
+    </div>
+
+    <div class="field">
+        <label>Bác Sĩ Thực Hiện:</label>
+        <input type="text" id="bac_si" placeholder="Ví dụ: BS. Duy">
+    </div>
+
+    <button onclick="generateDoc()">TẠO FILE & TẢI VỀ</button>
+
+    <div class="footer-note">
+        Dữ liệu được xử lý an toàn tại trình duyệt.<br>
+        Hãy đảm bảo file mẫu có chứa các biến <b>{{...}}</b>
+    </div>
+</div>
+
+<script>
+    function generateDoc() {
+        const fileInput = document.getElementById('upload');
+        if (fileInput.files.length === 0) {
+            alert("Duy ơi, bạn chưa chọn file Word mẫu kìa!");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const zip = new PizZip(e.target.result);
+                const doc = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+
+                // Thu thập dữ liệu từ 4 trường
+                const inputData = {
+                    ho_ten: document.getElementById('ho_ten').value,
+                    nam_sinh: document.getElementById('nam_sinh').value,
+                    chan_doan: document.getElementById('chan_doan').value,
+                    bac_si: document.getElementById('bac_si').value
+                };
+
+                doc.render(inputData);
+
+                const out = doc.getZip().generate({
+                    type: "blob",
+                    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                });
+                
+                // Tự động đặt tên file theo tên BN
+                const saveName = "Phieu_" + inputData.ho_ten.replace(/\s+/g, '_') + ".docx";
+                saveAs(out, saveName);
+
+            } catch (error) {
+                alert("Có lỗi xảy ra khi xử lý file mẫu. Duy kiểm tra lại các dấu {{ }} nhé!");
+            }
+        };
+        reader.readAsArrayBuffer(fileInput.files[0]);
+    }
+</script>
+
+</body>
+</html>
